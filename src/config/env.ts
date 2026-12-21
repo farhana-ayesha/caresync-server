@@ -1,18 +1,55 @@
 import "dotenv/config";
 import { z } from "zod";
 
-const envSchema = z.object({
-  NODE_ENV: z
-    .enum(["development", "test", "production"])
-    .default("development"),
-  PORT: z.coerce.number().int().positive().default(5000),
-  MONGODB_URI: z
-    .string()
-    .min(1, "MONGODB_URI is required")
-    .default("mongodb://127.0.0.1:27017/caresync"),
-  CLIENT_URL: z.string().url().default("http://localhost:3000"),
-  CLIENT_ORIGINS: z.string().default("http://localhost:3000"),
-});
+// Used only when JWT_SECRET is missing in development/test. Production refuses it.
+const DEV_JWT_SECRET = "dev-only-insecure-jwt-secret-change-before-production";
+
+const envSchema = z
+  .object({
+    NODE_ENV: z
+      .enum(["development", "test", "production"])
+      .default("development"),
+    PORT: z.coerce.number().int().positive().default(5000),
+    MONGODB_URI: z
+      .string()
+      .min(1, "MONGODB_URI is required")
+      .default("mongodb://127.0.0.1:27017/caresync"),
+    CLIENT_URL: z.string().url().default("http://localhost:3000"),
+    CLIENT_ORIGINS: z.string().default("http://localhost:3000"),
+
+    // ---- Authentication ----
+    JWT_SECRET: z
+      .string()
+      .optional()
+      .transform((value) =>
+        value && value.trim().length > 0 ? value.trim() : DEV_JWT_SECRET
+      ),
+    JWT_EXPIRES_IN: z.string().min(1).default("7d"),
+    GOOGLE_CLIENT_ID: z.string().default(""),
+
+    // ---- Seed accounts ----
+    ADMIN_NAME: z.string().default("CareSync Admin"),
+    ADMIN_EMAIL: z.string().default("admin@caresync.com"),
+    ADMIN_PASSWORD: z.string().default(""),
+    SEED_COMPLIANCE_ADMIN_EMAIL: z.string().default(""),
+    SEED_COMPLIANCE_ADMIN_PASSWORD: z.string().default(""),
+  })
+  .superRefine((data, ctx) => {
+    if (data.JWT_SECRET.length < 32) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["JWT_SECRET"],
+        message: "JWT_SECRET must be at least 32 characters long",
+      });
+    }
+    if (data.NODE_ENV === "production" && data.JWT_SECRET === DEV_JWT_SECRET) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["JWT_SECRET"],
+        message: "JWT_SECRET must be set to a strong secret in production",
+      });
+    }
+  });
 
 const parsed = envSchema.safeParse(process.env);
 
