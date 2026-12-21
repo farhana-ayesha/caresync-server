@@ -511,6 +511,38 @@ describe("GET /api/doctors/:id", () => {
   });
 });
 
+describe("GET /api/stats", () => {
+  it("derives platform metrics from approved doctors only", async () => {
+    const res = await request(app).get("/api/stats");
+
+    expect(res.status).toBe(200);
+    // Approved: 7 doctors, 3 cities, 7 clinics, reviews 42+20+30+15+12+9+60 = 188.
+    expect(res.body.data).toMatchObject({
+      doctors: 7,
+      departments: 6,
+      cities: 3,
+      clinics: 7,
+      totalReviews: 188,
+    });
+    // Weighted average: (4.9*42 + 4.6*20 + 4.8*30 + 4.7*15 + 4.5*12 + 4.4*9 + 4.9*60) / 188
+    expect(res.body.data.averageRating).toBeCloseTo(4.8, 1);
+  });
+
+  it("returns zeros when no doctor is approved yet", async () => {
+    await Doctor.deleteMany({});
+    const res = await request(app).get("/api/stats");
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual({
+      doctors: 0,
+      departments: 6,
+      cities: 0,
+      clinics: 0,
+      averageRating: 0,
+      totalReviews: 0,
+    });
+  });
+});
+
 describe("GET /api/clinics", () => {
   it("groups approved doctors by clinic and lists covered cities", async () => {
     const res = await request(app).get("/api/clinics");

@@ -11,6 +11,7 @@ import { clinicsRouter } from "./routes/clinics.routes.js";
 import { departmentsRouter } from "./routes/departments.routes.js";
 import { doctorsRouter } from "./routes/doctors.routes.js";
 import { healthRouter } from "./routes/health.routes.js";
+import { statsRouter } from "./routes/stats.routes.js";
 import { uploadsRouter } from "./routes/uploads.routes.js";
 import { usersRouter } from "./routes/users.routes.js";
 
@@ -82,6 +83,7 @@ export function createApp() {
   app.use("/api/departments", departmentsRouter);
   app.use("/api/clinics", clinicsRouter);
   app.use("/api/doctors", doctorsRouter);
+  app.use("/api/stats", statsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
