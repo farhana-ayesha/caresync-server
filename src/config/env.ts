@@ -26,6 +26,7 @@ const envSchema = z
       ),
     JWT_EXPIRES_IN: z.string().min(1).default("7d"),
     GOOGLE_CLIENT_ID: z.string().default(""),
+    IMGBB_API_KEY: z.string().default(""),
 
     // ---- Seed accounts ----
     ADMIN_NAME: z.string().default("CareSync Admin"),

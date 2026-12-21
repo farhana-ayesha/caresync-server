@@ -8,6 +8,8 @@ import { csrfProtection } from "./middleware/csrf.js";
 import { errorHandler, notFoundHandler } from "./middleware/error.js";
 import { authRouter } from "./routes/auth.routes.js";
 import { healthRouter } from "./routes/health.routes.js";
+import { uploadsRouter } from "./routes/uploads.routes.js";
+import { usersRouter } from "./routes/users.routes.js";
 
 export function createApp() {
   const app = express();
@@ -72,6 +74,8 @@ export function createApp() {
 
   app.use("/api/health", healthRouter);
   app.use("/api/auth", authRouter);
+  app.use("/api/users", usersRouter);
+  app.use("/api/uploads", uploadsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

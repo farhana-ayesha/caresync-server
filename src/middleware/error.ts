@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import mongoose from "mongoose";
+import multer from "multer";
 import { ZodError } from "zod";
 import { AppError } from "../lib/api-response.js";
 import { env } from "../config/env.js";
@@ -80,6 +81,19 @@ export function errorHandler(
             })),
           }
         : {}),
+    });
+    return;
+  }
+
+  if (error instanceof multer.MulterError) {
+    const message =
+      error.code === "LIMIT_FILE_SIZE"
+        ? "Image must be 5 MB or smaller"
+        : "Invalid image upload";
+    res.status(400).json({
+      success: false,
+      message,
+      code: "UPLOAD_ERROR",
     });
     return;
   }
