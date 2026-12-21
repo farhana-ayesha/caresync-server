@@ -5,6 +5,19 @@ import { AUTH_COOKIE_NAME } from "../lib/auth-cookie.js";
 import { verifyAuthToken } from "../lib/jwt.js";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+const PAYMENT_GATEWAY_CALLBACK_PREFIX = "/api/payments/sslcommerz/";
+
+/**
+ * SSLCommerz redirects the customer's browser back to our callback URLs with
+ * a cross-site form POST (no CSRF header) and posts IPN notifications
+ * server-to-server. Those routes never rely on the session cookie: payment
+ * success is verified with the gateway's validation API, so the CSRF token
+ * check does not apply to them.
+ */
+function isPaymentGatewayCallback(req: Request): boolean {
+  const path = (req.originalUrl || req.url).split("?")[0] ?? "";
+  return path.startsWith(PAYMENT_GATEWAY_CALLBACK_PREFIX);
+}
 
 /**
  * CSRF protection for state-changing requests:
@@ -17,6 +30,11 @@ export function csrfProtection(
   _res: Response,
   next: NextFunction
 ): void {
+  if (isPaymentGatewayCallback(req)) {
+    next();
+    return;
+  }
+
   if (SAFE_METHODS.has(req.method.toUpperCase())) {
     next();
     return;

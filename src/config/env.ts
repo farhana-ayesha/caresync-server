@@ -34,6 +34,24 @@ const envSchema = z
     // Lifetime of the short schedule lock used while creating/editing slots.
     SLOT_LOCK_TTL_MS: z.coerce.number().int().min(1000).max(60_000).default(10_000),
 
+    // ---- Payments: SSLCommerz ----
+    // Sandbox credentials from https://developer.sslcommerz.com (leave empty to
+    // disable online payment; the API then answers 503 PAYMENT_GATEWAY_NOT_CONFIGURED).
+    SSLCOMMERZ_STORE_ID: z.string().default(""),
+    SSLCOMMERZ_STORE_PASSWORD: z.string().default(""),
+    SSLCOMMERZ_IS_SANDBOX: z
+      .enum(["true", "false"], {
+        error: "SSLCOMMERZ_IS_SANDBOX must be true or false",
+      })
+      .default("true")
+      .transform((value) => value === "true"),
+    // Public base URL of this API server, used for the gateway callback URLs.
+    // Falls back to CLIENT_URL when empty (works locally through the /api proxy).
+    SERVER_URL: z.preprocess(
+      (value) => (typeof value === "string" ? value.trim() : value),
+      z.union([z.literal(""), z.string().url()]).default("")
+    ),
+
     // ---- Seed accounts ----
     ADMIN_NAME: z.string().default("CareSync Admin"),
     ADMIN_EMAIL: z.string().default("admin@caresync.com"),

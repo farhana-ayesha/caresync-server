@@ -13,6 +13,7 @@ import { contactRouter } from "./routes/contact.routes.js";
 import { departmentsRouter } from "./routes/departments.routes.js";
 import { doctorsRouter } from "./routes/doctors.routes.js";
 import { healthRouter } from "./routes/health.routes.js";
+import { paymentsRouter } from "./routes/payments.routes.js";
 import { slotsRouter } from "./routes/slots.routes.js";
 import { statsRouter } from "./routes/stats.routes.js";
 import { uploadsRouter } from "./routes/uploads.routes.js";
@@ -67,7 +68,10 @@ export function createApp() {
     limit: 300,
     standardHeaders: "draft-8",
     legacyHeaders: false,
-    skip: (req) => req.path === "/health",
+    // Health checks are polled frequently and must never be throttled. The
+    // limiter is also skipped in automated tests, which send many requests
+    // from the same IP in a few seconds.
+    skip: (req) => env.NODE_ENV === "test" || req.path === "/health",
     message: {
       success: false,
       message: "Too many requests. Please try again later.",
@@ -88,6 +92,7 @@ export function createApp() {
   app.use("/api/doctors", doctorsRouter);
   app.use("/api/slots", slotsRouter);
   app.use("/api/appointments", appointmentsRouter);
+  app.use("/api/payments", paymentsRouter);
   app.use("/api/stats", statsRouter);
   app.use("/api/contact", contactRouter);
 
