@@ -1,5 +1,42 @@
 import { hashPassword, passwordSchema } from "../lib/password.js";
+import {
+  DEFAULT_DEPARTMENTS,
+  Department,
+} from "../models/department.model.js";
 import { User } from "../models/user.model.js";
+
+export interface DepartmentSeedResult {
+  created: number;
+  updated: number;
+  total: number;
+}
+
+/**
+ * Creates or updates the six default medical departments. Safe to run many
+ * times: existing departments are matched by slug.
+ */
+export async function seedDepartments(): Promise<DepartmentSeedResult> {
+  let created = 0;
+  let updated = 0;
+
+  for (const department of DEFAULT_DEPARTMENTS) {
+    const existing = await Department.findOne({ slug: department.slug });
+    if (existing) {
+      existing.name = department.name;
+      existing.description = department.description;
+      existing.icon = department.icon;
+      existing.sortOrder = department.sortOrder;
+      existing.isActive = true;
+      await existing.save();
+      updated += 1;
+    } else {
+      await Department.create({ ...department, isActive: true });
+      created += 1;
+    }
+  }
+
+  return { created, updated, total: DEFAULT_DEPARTMENTS.length };
+}
 
 export interface AdminSeedConfig {
   adminName: string;

@@ -7,6 +7,9 @@ import { env } from "./config/env.js";
 import { csrfProtection } from "./middleware/csrf.js";
 import { errorHandler, notFoundHandler } from "./middleware/error.js";
 import { authRouter } from "./routes/auth.routes.js";
+import { clinicsRouter } from "./routes/clinics.routes.js";
+import { departmentsRouter } from "./routes/departments.routes.js";
+import { doctorsRouter } from "./routes/doctors.routes.js";
 import { healthRouter } from "./routes/health.routes.js";
 import { uploadsRouter } from "./routes/uploads.routes.js";
 import { usersRouter } from "./routes/users.routes.js";
@@ -76,6 +79,9 @@ export function createApp() {
   app.use("/api/auth", authRouter);
   app.use("/api/users", usersRouter);
   app.use("/api/uploads", uploadsRouter);
+  app.use("/api/departments", departmentsRouter);
+  app.use("/api/clinics", clinicsRouter);
+  app.use("/api/doctors", doctorsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

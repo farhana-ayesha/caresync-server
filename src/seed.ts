@@ -1,6 +1,9 @@
 import { connectDB, disconnectDB } from "./config/db.js";
 import { env } from "./config/env.js";
-import { seedAdmins } from "./services/seed.service.js";
+import {
+  seedAdmins,
+  seedDepartments,
+} from "./services/seed.service.js";
 
 async function main(): Promise<void> {
   const connected = await connectDB();
@@ -9,6 +12,11 @@ async function main(): Promise<void> {
   }
 
   try {
+    const departments = await seedDepartments();
+    console.log(
+      `Departments seeded: ${departments.created} created, ${departments.updated} updated (${departments.total} total)`
+    );
+
     const result = await seedAdmins({
       adminName: env.ADMIN_NAME,
       adminEmail: env.ADMIN_EMAIL,
