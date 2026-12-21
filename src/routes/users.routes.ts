@@ -58,7 +58,7 @@ usersRouter.patch("/me", requireAuth, async (req, res) => {
   if (Object.keys(unsetFields).length > 0) update.$unset = unsetFields;
 
   const user = await User.findByIdAndUpdate(req.auth.userId, update, {
-    new: true,
+    returnDocument: "after",
     runValidators: true,
   });
 
