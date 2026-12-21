@@ -12,6 +12,7 @@ import {
   type AppointmentDocument,
 } from "../models/appointment.model.js";
 import { Doctor } from "../models/doctor.model.js";
+import { Payment } from "../models/payment.model.js";
 import { Slot } from "../models/slot.model.js";
 import type { PublicAppointment } from "../types/appointment.js";
 
@@ -76,6 +77,19 @@ export async function expireStaleAppointments(
               heldBy: null,
               lockToken: null,
               lockExpiresAt: null,
+            },
+          }
+        ).session(session);
+
+        // Close any open payment attempts so the history does not show a
+        // pending payment for an appointment that can no longer be paid.
+        await Payment.updateMany(
+          { appointment: cancelled._id, status: "pending" },
+          {
+            $set: {
+              status: "failed",
+              failureReason:
+                "Payment hold expired before the payment was completed.",
             },
           }
         ).session(session);
