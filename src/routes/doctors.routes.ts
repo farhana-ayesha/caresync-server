@@ -7,9 +7,19 @@ import {
   sendSuccess,
 } from "../lib/api-response.js";
 import { DOCTOR_PUBLIC_POPULATE, toPublicDoctor } from "../lib/catalog.js";
+import { toPublicSlot } from "../lib/appointments.js";
 import { escapeRegex } from "../lib/regex.js";
+import { dateStringSchema } from "../lib/slot-time.js";
+import {
+  addDaysToDate,
+  daysBetween,
+  getDhakaDate,
+  getDhakaTime,
+} from "../lib/time.js";
 import { Department } from "../models/department.model.js";
 import { Doctor } from "../models/doctor.model.js";
+import { Slot } from "../models/slot.model.js";
+import { expireStaleAppointments } from "../services/appointment.service.js";
 
 export const doctorsRouter = Router();
 
@@ -158,6 +168,70 @@ doctorsRouter.get("/", async (req, res) => {
     message: "Doctors fetched",
     data: doctors.map(toPublicDoctor),
     meta: buildPaginationMeta(query.page, query.limit, total),
+  });
+});
+
+const doctorSlotsQuerySchema = z
+  .object({
+    from: z.preprocess(emptyToUndefined, dateStringSchema.optional()),
+    to: z.preprocess(emptyToUndefined, dateStringSchema.optional()),
+  })
+  .refine((data) => !data.from || !data.to || data.to >= data.from, {
+    path: ["to"],
+    message: "End date must be on or after start date",
+  })
+  .refine(
+    (data) => !data.from || !data.to || daysBetween(data.from, data.to) <= 60,
+    { path: ["to"], message: "Date range cannot be longer than 60 days" }
+  );
+
+// GET /api/doctors/:id/slots — available, upcoming consultation slots for one
+// approved doctor. Used by the doctor profile page to pick a slot.
+doctorsRouter.get("/:id/slots", async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.isValidObjectId(id)) {
+    throw new AppError(404, "Doctor not found", "DOCTOR_NOT_FOUND");
+  }
+
+  const query = doctorSlotsQuerySchema.parse(req.query);
+  const doctor = await Doctor.findOne({
+    _id: id,
+    verificationStatus: "approved",
+  }).select("_id");
+  if (!doctor) {
+    throw new AppError(404, "Doctor not found", "DOCTOR_NOT_FOUND");
+  }
+
+  // Release holds whose payment window has passed before listing slots.
+  await expireStaleAppointments();
+
+  const today = getDhakaDate();
+  const nowTime = getDhakaTime();
+  const from = query.from && query.from > today ? query.from : today;
+
+  if (query.to) {
+    if (query.to < from) {
+      return sendSuccess(res, { message: "Slots fetched", data: [] });
+    }
+    if (daysBetween(from, query.to) > 60) {
+      throw new AppError(400, "Validation failed", "VALIDATION_ERROR", [
+        { field: "to", message: "Date range cannot be longer than 60 days" },
+      ]);
+    }
+  }
+
+  const to = query.to ?? addDaysToDate(from, 14);
+  const slots = await Slot.find({
+    doctor: doctor._id,
+    status: "available",
+    date: { $gte: from, $lte: to },
+    // Slots earlier today are no longer bookable.
+    $or: [{ date: { $gt: today } }, { date: today, startTime: { $gt: nowTime } }],
+  }).sort({ date: 1, startTime: 1 });
+
+  return sendSuccess(res, {
+    message: "Slots fetched",
+    data: slots.map(toPublicSlot),
   });
 });
 

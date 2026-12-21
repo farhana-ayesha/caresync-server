@@ -28,6 +28,12 @@ const envSchema = z
     GOOGLE_CLIENT_ID: z.string().default(""),
     IMGBB_API_KEY: z.string().default(""),
 
+    // ---- Appointments ----
+    // How long a slot is held for a patient to finish payment.
+    PAYMENT_HOLD_MINUTES: z.coerce.number().int().min(1).max(120).default(15),
+    // Lifetime of the short schedule lock used while creating/editing slots.
+    SLOT_LOCK_TTL_MS: z.coerce.number().int().min(1000).max(60_000).default(10_000),
+
     // ---- Seed accounts ----
     ADMIN_NAME: z.string().default("CareSync Admin"),
     ADMIN_EMAIL: z.string().default("admin@caresync.com"),
