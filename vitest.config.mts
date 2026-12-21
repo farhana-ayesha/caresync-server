@@ -13,6 +13,7 @@ export default defineConfig({
       JWT_SECRET: "test-only-jwt-secret-that-is-at-least-32-characters-long",
       CLIENT_URL: "http://localhost:3000",
       CLIENT_ORIGINS: "http://localhost:3000",
+      IMGBB_API_KEY: "test-imgbb-key",
       // Use a pinned mongod version. If it is already in the local cache,
       // mongodb-memory-server starts instantly without downloading it.
       MONGOMS_VERSION: "8.2.6",
