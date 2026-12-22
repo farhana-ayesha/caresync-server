@@ -1,5 +1,6 @@
 import { connectDB, disconnectDB } from "./config/db.js";
 import { env } from "./config/env.js";
+import { seedDemoData } from "./services/demo-seed.service.js";
 import {
   seedAdmins,
   seedDepartments,
@@ -28,6 +29,22 @@ async function main(): Promise<void> {
     console.log(`Admin account ${result.adminEmail}: ${result.adminStatus}`);
     console.log(
       `Compliance admin account ${result.complianceAdminEmail}: ${result.complianceAdminStatus}`
+    );
+
+    const demo = await seedDemoData({
+      patientEmail: env.SEED_PATIENT_EMAIL,
+      patientPassword: env.SEED_PATIENT_PASSWORD,
+      operatorEmail: env.SEED_OPERATOR_EMAIL,
+      operatorPassword: env.SEED_OPERATOR_PASSWORD,
+    });
+
+    console.log(`Demo patient account ${demo.patientEmail}: ${demo.patientStatus}`);
+    console.log(`Demo operator account ${demo.operatorEmail}: ${demo.operatorStatus}`);
+    console.log(
+      `Demo doctor profiles: ${demo.doctorProfiles.created} created, ${demo.doctorProfiles.updated} updated`
+    );
+    console.log(
+      `Demo slots: ${demo.slots.created} created, ${demo.slots.existing} already present`
     );
   } finally {
     await disconnectDB();

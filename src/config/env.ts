@@ -67,6 +67,11 @@ const envSchema = z
     ADMIN_PASSWORD: z.string().default(""),
     SEED_COMPLIANCE_ADMIN_EMAIL: z.string().default(""),
     SEED_COMPLIANCE_ADMIN_PASSWORD: z.string().default(""),
+    // Demo patient / operator accounts created by `npm run seed`.
+    SEED_PATIENT_EMAIL: z.string().default("patient@caresync.com"),
+    SEED_PATIENT_PASSWORD: z.string().default(""),
+    SEED_OPERATOR_EMAIL: z.string().default("doctor@caresync.com"),
+    SEED_OPERATOR_PASSWORD: z.string().default(""),
   })
   .superRefine((data, ctx) => {
     if (data.JWT_SECRET.length < 32) {

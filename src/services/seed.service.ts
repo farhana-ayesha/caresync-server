@@ -53,7 +53,8 @@ export interface AdminSeedResult {
   complianceAdminStatus: "created" | "updated";
 }
 
-function requireValidPassword(label: string, value: string | undefined): string {
+/** Validates a seed password from env and returns it, or throws a clear error. */
+export function requireValidPassword(label: string, value: string | undefined): string {
   if (!value) {
     throw new Error(`${label} is required. Set it in your .env file before seeding.`);
   }
