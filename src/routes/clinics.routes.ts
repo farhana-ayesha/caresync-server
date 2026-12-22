@@ -22,7 +22,10 @@ interface PopulatedUserRef {
 // GET /api/clinics — approved clinics grouped by location, with the doctors
 // and departments available at each clinic, plus the list of covered cities.
 clinicsRouter.get("/", async (_req, res) => {
-  const doctors = await Doctor.find({ verificationStatus: "approved" })
+  const doctors = await Doctor.find({
+    verificationStatus: "approved",
+    ownerSuspended: { $ne: true },
+  })
     .sort({ clinicName: 1, doctorName: 1 })
     .populate(DOCTOR_PUBLIC_POPULATE);
 

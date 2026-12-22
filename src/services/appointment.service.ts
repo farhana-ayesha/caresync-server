@@ -178,7 +178,11 @@ export async function bookSlot(
       }
 
       const doctor = await Doctor.findById(slot.doctor).session(session);
-      if (!doctor || doctor.verificationStatus !== "approved") {
+      if (
+        !doctor ||
+        doctor.verificationStatus !== "approved" ||
+        doctor.ownerSuspended
+      ) {
         throw new AppError(
           409,
           "This doctor is not currently accepting appointments.",

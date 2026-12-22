@@ -19,7 +19,12 @@ statsRouter.get("/", async (_req, res) => {
   const [departments, aggregateResult] = await Promise.all([
     Department.countDocuments({ isActive: true }),
     Doctor.aggregate<CatalogStatsAggregate>([
-      { $match: { verificationStatus: "approved" } },
+      {
+        $match: {
+          verificationStatus: "approved",
+          ownerSuspended: { $ne: true },
+        },
+      },
       {
         $group: {
           _id: null,

@@ -30,6 +30,11 @@ export interface IDoctor {
   verificationStatus: VerificationStatus;
   verificationNote?: string;
   verifiedBadge: boolean;
+  /**
+   * Mirrors `User.isSuspended` for the owning operator so public catalog
+   * queries can hide a suspended doctor's listing with a simple filter.
+   */
+  ownerSuspended: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -70,6 +75,7 @@ const doctorSchema = new Schema<IDoctor>(
     },
     verificationNote: { type: String, trim: true, maxlength: 500 },
     verifiedBadge: { type: Boolean, default: false },
+    ownerSuspended: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

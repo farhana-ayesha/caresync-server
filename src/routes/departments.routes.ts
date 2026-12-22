@@ -11,7 +11,7 @@ departmentsRouter.get("/", async (_req, res) => {
   const [departments, counts] = await Promise.all([
     Department.find({ isActive: true }).sort({ sortOrder: 1, name: 1 }),
     Doctor.aggregate<{ _id: unknown; count: number }>([
-      { $match: { verificationStatus: "approved" } },
+      { $match: { verificationStatus: "approved", ownerSuspended: { $ne: true } } },
       { $group: { _id: "$department", count: { $sum: 1 } } },
     ]),
   ]);

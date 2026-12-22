@@ -93,7 +93,10 @@ const SORT_OPTIONS: Record<
 doctorsRouter.get("/", async (req, res) => {
   const query = doctorQuerySchema.parse(req.query);
 
-  const filter: Record<string, unknown> = { verificationStatus: "approved" };
+  const filter: Record<string, unknown> = {
+    verificationStatus: "approved",
+    ownerSuspended: { $ne: true },
+  };
   const andConditions: Record<string, unknown>[] = [];
 
   // Every search word must match the doctor's name, specialization, clinic or location.
@@ -197,6 +200,7 @@ doctorsRouter.get("/:id/slots", async (req, res) => {
   const doctor = await Doctor.findOne({
     _id: id,
     verificationStatus: "approved",
+    ownerSuspended: { $ne: true },
   }).select("_id");
   if (!doctor) {
     throw new AppError(404, "Doctor not found", "DOCTOR_NOT_FOUND");
@@ -245,6 +249,7 @@ doctorsRouter.get("/:id", async (req, res) => {
   const doctor = await Doctor.findOne({
     _id: id,
     verificationStatus: "approved",
+    ownerSuspended: { $ne: true },
   }).populate(DOCTOR_PUBLIC_POPULATE);
 
   if (!doctor) {
