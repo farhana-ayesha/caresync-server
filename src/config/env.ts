@@ -52,6 +52,15 @@ const envSchema = z
       z.union([z.literal(""), z.string().url()]).default("")
     ),
 
+    // ---- AI Health Assistant: Google Gemini ----
+    // Leave GEMINI_API_KEY empty to disable the assistant (503 AI_NOT_CONFIGURED).
+    GEMINI_API_KEY: z.string().default(""),
+    GEMINI_MODEL: z.string().trim().min(1).default("gemini-2.5-flash"),
+    AI_ENABLED: z
+      .enum(["true", "false"], { error: "AI_ENABLED must be true or false" })
+      .default("true")
+      .transform((value) => value === "true"),
+
     // ---- Seed accounts ----
     ADMIN_NAME: z.string().default("CareSync Admin"),
     ADMIN_EMAIL: z.string().default("admin@caresync.com"),

@@ -7,6 +7,7 @@ import { env } from "./config/env.js";
 import { csrfProtection } from "./middleware/csrf.js";
 import { errorHandler, notFoundHandler } from "./middleware/error.js";
 import { adminRouter } from "./routes/admin.routes.js";
+import { aiRouter } from "./routes/ai.routes.js";
 import { analyticsRouter } from "./routes/analytics.routes.js";
 import { appointmentsRouter } from "./routes/appointments.routes.js";
 import { authRouter } from "./routes/auth.routes.js";
@@ -100,6 +101,7 @@ export function createApp() {
   app.use("/api/admin", adminRouter);
   app.use("/api/payments", paymentsRouter);
   app.use("/api/stats", statsRouter);
+  app.use("/api/ai", aiRouter);
   app.use("/api/contact", contactRouter);
 
   app.use(notFoundHandler);
