@@ -5,6 +5,12 @@ import type { Role } from "../types/auth.js";
 export const AUDIT_ACTIONS = {
   paymentViewed: "payment.viewed",
   paymentReceiptDownloaded: "payment.receipt.downloaded",
+  doctorVerificationApproved: "doctor.verification.approved",
+  doctorVerificationRejected: "doctor.verification.rejected",
+  doctorBadgeUpdated: "doctor.badge.updated",
+  userSuspended: "user.suspended",
+  userReactivated: "user.reactivated",
+  userRoleUpdated: "user.role.updated",
 } as const;
 
 export interface WriteAuditLogInput {
