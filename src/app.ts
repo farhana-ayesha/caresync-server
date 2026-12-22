@@ -6,6 +6,7 @@ import helmet from "helmet";
 import { env } from "./config/env.js";
 import { csrfProtection } from "./middleware/csrf.js";
 import { errorHandler, notFoundHandler } from "./middleware/error.js";
+import { analyticsRouter } from "./routes/analytics.routes.js";
 import { appointmentsRouter } from "./routes/appointments.routes.js";
 import { authRouter } from "./routes/auth.routes.js";
 import { clinicsRouter } from "./routes/clinics.routes.js";
@@ -92,6 +93,7 @@ export function createApp() {
   app.use("/api/doctors", doctorsRouter);
   app.use("/api/slots", slotsRouter);
   app.use("/api/appointments", appointmentsRouter);
+  app.use("/api/analytics", analyticsRouter);
   app.use("/api/payments", paymentsRouter);
   app.use("/api/stats", statsRouter);
   app.use("/api/contact", contactRouter);
