@@ -47,6 +47,22 @@ interface AppointmentLike {
     | null;
   holdExpiresAt?: Date | null;
   cancelledAt?: Date | null;
+  attendance?: "awaiting" | "present" | "no-show";
+  attendedAt?: Date | null;
+  startedAt?: Date | null;
+  completedAt?: Date | null;
+  consultationNotes?: string | null;
+  prescription?: {
+    medications: Array<{
+      name: string;
+      dosage: string;
+      frequency: string;
+      duration: string;
+      instructions?: string | null;
+    }>;
+    advice?: string | null;
+    issuedAt: Date;
+  } | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -121,6 +137,24 @@ export function toPublicAppointment(
     cancelledAt: appointment.cancelledAt?.toISOString() ?? null,
     createdAt: appointment.createdAt.toISOString(),
     updatedAt: appointment.updatedAt.toISOString(),
+    attendance: appointment.attendance ?? "awaiting",
+    attendedAt: appointment.attendedAt?.toISOString() ?? null,
+    startedAt: appointment.startedAt?.toISOString() ?? null,
+    completedAt: appointment.completedAt?.toISOString() ?? null,
+    consultationNotes: appointment.consultationNotes ?? null,
+    prescription: appointment.prescription
+      ? {
+          medications: appointment.prescription.medications.map((medication) => ({
+            name: medication.name,
+            dosage: medication.dosage,
+            frequency: medication.frequency,
+            duration: medication.duration,
+            instructions: medication.instructions ?? null,
+          })),
+          advice: appointment.prescription.advice ?? null,
+          issuedAt: appointment.prescription.issuedAt.toISOString(),
+        }
+      : null,
     doctor: {
       id: doctor?._id?.toString() ?? "",
       name: doctor?.doctorName ?? "",

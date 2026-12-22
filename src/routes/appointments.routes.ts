@@ -10,7 +10,10 @@ import {
   APPOINTMENT_POPULATE,
   toPublicAppointment,
 } from "../lib/appointments.js";
-import { getDoctorForUser } from "../lib/doctor-access.js";
+import {
+  getDoctorForUser,
+  requireApprovedDoctor,
+} from "../lib/doctor-access.js";
 import { emptyToUndefined, paginationQuerySchema } from "../lib/query.js";
 import { requireAuth, requireRole } from "../middleware/auth.js";
 import {
@@ -23,6 +26,13 @@ import {
   cancelPendingAppointment,
   expireStaleAppointments,
 } from "../services/appointment.service.js";
+import { buildConsultationNotesPdf } from "../services/consultation-notes.service.js";
+import {
+  completeConsultation,
+  issuePrescription,
+  markAttendance,
+  startConsultation,
+} from "../services/consultation.service.js";
 
 export const appointmentsRouter = Router();
 
@@ -51,6 +61,60 @@ const listAppointmentsQuerySchema = paginationQuerySchema.extend({
     emptyToUndefined,
     z.enum(APPOINTMENT_STATUSES, { error: "Unknown appointment status" }).optional()
   ),
+});
+
+const attendanceSchema = z.object({
+  attendance: z.enum(["present", "no-show"], {
+    error: "Attendance must be present or no-show",
+  }),
+});
+
+const completeAppointmentSchema = z.object({
+  consultationNotes: z
+    .string({ error: "Please write consultation notes" })
+    .trim()
+    .min(5, "Consultation notes must be at least 5 characters")
+    .max(4000, "Consultation notes must be at most 4000 characters"),
+});
+
+const prescriptionMedicationSchema = z.object({
+  name: z
+    .string({ error: "Medicine name is required" })
+    .trim()
+    .min(2, "Medicine name is too short")
+    .max(100, "Medicine name is too long"),
+  dosage: z
+    .string({ error: "Dosage is required" })
+    .trim()
+    .min(1, "Dosage is required")
+    .max(80, "Dosage is too long"),
+  frequency: z
+    .string({ error: "Frequency is required" })
+    .trim()
+    .min(1, "Frequency is required")
+    .max(80, "Frequency is too long"),
+  duration: z
+    .string({ error: "Duration is required" })
+    .trim()
+    .min(1, "Duration is required")
+    .max(80, "Duration is too long"),
+  instructions: z
+    .string()
+    .trim()
+    .max(200, "Instructions must be at most 200 characters")
+    .optional(),
+});
+
+const prescriptionSchema = z.object({
+  medications: z
+    .array(prescriptionMedicationSchema, { error: "Medications are required" })
+    .min(1, "Add at least one medication")
+    .max(10, "A prescription can have at most 10 medications"),
+  advice: z
+    .string()
+    .trim()
+    .max(1000, "Advice must be at most 1000 characters")
+    .optional(),
 });
 
 const UPCOMING_STATUSES: AppointmentStatus[] = [
@@ -171,6 +235,129 @@ appointmentsRouter.get("/:id", async (req, res) => {
       includePatient: role === "operator",
     }),
   });
+});
+
+// PATCH /api/appointments/:id/attendance — the treating doctor marks whether
+// the patient arrived for a confirmed or in-progress consultation.
+appointmentsRouter.patch(
+  "/:id/attendance",
+  requireRole("operator"),
+  async (req, res) => {
+    const appointmentId = parseAppointmentId(req.params.id);
+    const doctor = await requireApprovedDoctor(req.auth!.userId);
+    const input = attendanceSchema.parse(req.body);
+    const appointment = await markAttendance(
+      doctor,
+      appointmentId,
+      input.attendance
+    );
+
+    return sendSuccess(res, {
+      message: "Attendance updated",
+      data: appointment,
+    });
+  }
+);
+
+// POST /api/appointments/:id/start — confirmed -> in-progress.
+appointmentsRouter.post(
+  "/:id/start",
+  requireRole("operator"),
+  async (req, res) => {
+    const appointmentId = parseAppointmentId(req.params.id);
+    const doctor = await requireApprovedDoctor(req.auth!.userId);
+    const appointment = await startConsultation(doctor, appointmentId);
+
+    return sendSuccess(res, {
+      message: "Consultation started",
+      data: appointment,
+    });
+  }
+);
+
+// POST /api/appointments/:id/complete — in-progress -> completed with notes.
+appointmentsRouter.post(
+  "/:id/complete",
+  requireRole("operator"),
+  async (req, res) => {
+    const appointmentId = parseAppointmentId(req.params.id);
+    const doctor = await requireApprovedDoctor(req.auth!.userId);
+    const input = completeAppointmentSchema.parse(req.body);
+    const appointment = await completeConsultation(
+      doctor,
+      appointmentId,
+      input.consultationNotes
+    );
+
+    return sendSuccess(res, {
+      message: "Consultation completed",
+      data: appointment,
+    });
+  }
+);
+
+// PUT /api/appointments/:id/prescription — issue or revise the digital
+// prescription during or after the consultation.
+appointmentsRouter.put(
+  "/:id/prescription",
+  requireRole("operator"),
+  async (req, res) => {
+    const appointmentId = parseAppointmentId(req.params.id);
+    const doctor = await requireApprovedDoctor(req.auth!.userId);
+    const input = prescriptionSchema.parse(req.body);
+    const appointment = await issuePrescription(doctor, appointmentId, input);
+
+    return sendSuccess(res, {
+      message: "Prescription saved",
+      data: appointment,
+    });
+  }
+);
+
+// GET /api/appointments/:id/notes — downloadable PDF of the consultation
+// notes and prescription. Available to the patient and the treating doctor.
+appointmentsRouter.get("/:id/notes", async (req, res) => {
+  const appointmentId = parseAppointmentId(req.params.id);
+  const role = req.auth!.role;
+  if (role === "admin") forbidAdminClinicalAccess();
+
+  let ownershipFilter: Record<string, unknown>;
+  if (role === "operator") {
+    const doctor = await getDoctorForUser(req.auth!.userId);
+    ownershipFilter = { _id: appointmentId, doctor: doctor._id };
+  } else {
+    ownershipFilter = { _id: appointmentId, patient: req.auth!.userId };
+  }
+
+  const appointment = await Appointment.findOne(ownershipFilter).populate(
+    APPOINTMENT_POPULATE
+  );
+  if (!appointment) {
+    throw new AppError(404, "Appointment not found", "APPOINTMENT_NOT_FOUND");
+  }
+  if (!appointment.consultationNotes && !appointment.prescription) {
+    throw new AppError(
+      404,
+      "Consultation notes are not available yet.",
+      "CONSULTATION_NOTES_NOT_FOUND"
+    );
+  }
+
+  const publicAppointment = toPublicAppointment(appointment, {
+    includePatient: role === "operator",
+  });
+  const pdf = await buildConsultationNotesPdf({
+    appointment: publicAppointment,
+    patientName: publicAppointment.patient?.name ?? req.user?.name ?? "Patient",
+  });
+
+  res.setHeader("Content-Type", "application/pdf");
+  res.setHeader(
+    "Content-Disposition",
+    `attachment; filename="caresync-consultation-notes-${appointmentId}.pdf"`
+  );
+  res.setHeader("Content-Length", String(pdf.length));
+  return res.status(200).send(pdf);
 });
 
 // POST /api/appointments/:id/cancel — a patient cancels their own pending

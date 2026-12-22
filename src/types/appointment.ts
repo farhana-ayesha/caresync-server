@@ -1,3 +1,9 @@
+import type {
+  AttendanceStatus,
+  AppointmentStatus,
+  CancellationReason,
+  PaymentStatus,
+} from "../models/appointment.model.js";
 import type { SlotMode } from "../models/slot.model.js";
 
 export interface PublicSlot {
@@ -39,6 +45,20 @@ export interface PublicAppointmentPatient {
   profileImage: string | null;
 }
 
+export interface PublicPrescriptionMedication {
+  name: string;
+  dosage: string;
+  frequency: string;
+  duration: string;
+  instructions: string | null;
+}
+
+export interface PublicPrescription {
+  medications: PublicPrescriptionMedication[];
+  advice: string | null;
+  issuedAt: string;
+}
+
 export interface PublicAppointment {
   id: string;
   slotId: string;
@@ -48,18 +68,20 @@ export interface PublicAppointment {
   mode: SlotMode;
   fee: number;
   symptoms: string;
-  status: "pending" | "confirmed" | "in-progress" | "completed" | "cancelled";
-  paymentStatus: "unpaid" | "paid";
-  cancellationReason:
-    | "user_cancelled"
-    | "payment_failed"
-    | "payment_cancelled"
-    | "hold_expired"
-    | null;
+  status: AppointmentStatus;
+  paymentStatus: PaymentStatus;
+  cancellationReason: CancellationReason | null;
   holdExpiresAt: string | null;
   cancelledAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Clinical progress fields, shown only to the patient and treating doctor. */
+  attendance: AttendanceStatus;
+  attendedAt: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  consultationNotes: string | null;
+  prescription: PublicPrescription | null;
   doctor: PublicAppointmentDoctor;
   patient?: PublicAppointmentPatient;
 }

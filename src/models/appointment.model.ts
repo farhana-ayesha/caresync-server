@@ -21,6 +21,23 @@ export type CancellationReason = (typeof CANCELLATION_REASONS)[number];
 export const PAYMENT_STATUSES = ["unpaid", "paid"] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
+export const ATTENDANCE_STATUSES = ["awaiting", "present", "no-show"] as const;
+export type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number];
+
+export interface IPrescriptionMedication {
+  name: string;
+  dosage: string;
+  frequency: string;
+  duration: string;
+  instructions?: string;
+}
+
+export interface IPrescription {
+  medications: IPrescriptionMedication[];
+  advice?: string;
+  issuedAt: Date;
+}
+
 export interface IAppointment {
   patient: Types.ObjectId;
   doctor: Types.ObjectId;
@@ -40,11 +57,41 @@ export interface IAppointment {
   holdExpiresAt?: Date | null;
   /** Token of the slot hold created by this booking, used when releasing it. */
   slotLockToken?: string | null;
+  /** Set by the treating doctor when the patient arrives for the consultation. */
+  attendance: AttendanceStatus;
+  attendedAt?: Date | null;
+  /** Consultation progress timestamps set by the treating doctor. */
+  startedAt?: Date | null;
+  completedAt?: Date | null;
+  /** Doctor's notes written when the consultation is completed. */
+  consultationNotes?: string | null;
+  /** Digital prescription issued by the treating doctor. */
+  prescription?: IPrescription | null;
   createdAt: Date;
   updatedAt: Date;
 }
 
 export type AppointmentDocument = HydratedDocument<IAppointment>;
+
+const prescriptionMedicationSchema = new Schema<IPrescriptionMedication>(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 100 },
+    dosage: { type: String, required: true, trim: true, maxlength: 80 },
+    frequency: { type: String, required: true, trim: true, maxlength: 80 },
+    duration: { type: String, required: true, trim: true, maxlength: 80 },
+    instructions: { type: String, trim: true, maxlength: 200 },
+  },
+  { _id: false }
+);
+
+const prescriptionSchema = new Schema<IPrescription>(
+  {
+    medications: { type: [prescriptionMedicationSchema], required: true },
+    advice: { type: String, trim: true, maxlength: 1000 },
+    issuedAt: { type: Date, required: true },
+  },
+  { _id: false }
+);
 
 const appointmentSchema = new Schema<IAppointment>(
   {
@@ -77,6 +124,17 @@ const appointmentSchema = new Schema<IAppointment>(
     cancelledAt: { type: Date, default: null },
     holdExpiresAt: { type: Date, default: null },
     slotLockToken: { type: String, default: null },
+    attendance: {
+      type: String,
+      enum: ATTENDANCE_STATUSES,
+      default: "awaiting",
+      required: true,
+    },
+    attendedAt: { type: Date, default: null },
+    startedAt: { type: Date, default: null },
+    completedAt: { type: Date, default: null },
+    consultationNotes: { type: String, trim: true, maxlength: 4000, default: null },
+    prescription: { type: prescriptionSchema, default: null },
   },
   { timestamps: true }
 );
