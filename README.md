@@ -2,21 +2,18 @@
 
 Backend REST API for **CareSync**, a telehealth and specialist care booking platform that connects patients with verified doctors and clinics, gives operators tools to run their practice, and gives administrators oversight of verification, users, payments and platform analytics.
 
-- **Live site:** https://caresync-health.vercel.app (the Next.js frontend proxies `/api/*` to this server, so the browser only talks to the live site origin)
+- **Live site:** https://caresync-client-mu.vercel.app (the Next.js frontend proxies `/api/*` to the active Render backend, so the browser only talks to the live site origin)
 - **Client repository:** `caresync-client` (Next.js App Router)
 - **API base path:** `/api`
 
 ## Demo Accounts (test credentials)
 
-`npm run seed` creates these accounts from environment variables (passwords are never hardcoded in the source). The assignment demo deployment is seeded with the values below.
+**Public demo credentials are not currently available for the live deployment.** Existing live accounts use private passwords configured through server environment variables and managed outside this repository; working admin, compliance-admin, operator and patient passwords are not published here. The `@1234` demo passwords shown in earlier revisions do not work in production.
 
-| Role | Email | Password | What you can see |
-| --- | --- | --- | --- |
-| Admin | `admin@caresync.com` | `Admin@1234` | Platform overview, doctor verification queue, user management, transaction audit and audit trail (`/dashboard/admin`) |
-| Operator (Doctor) | `doctor@caresync.com` | `Doctor@1234` | Dr. Farhana Rahman (Cardiology) profile, analytics, schedule slots and patient queue (`/dashboard/operator`) |
-| Patient | `patient@caresync.com` | `Patient@1234` | Appointments, payment history, AI Health Assistant and booking (`/dashboard/patient`) |
+`npm run seed` is intended only for a disposable local database. It creates or updates the admin and compliance-admin accounts, the demo patient and operator accounts, demo doctor profiles and slots from environment variables; re-running it overwrites existing account passwords and profiles. **Never run `npm run seed` against the live/production database.**
 
-The seed also creates a second admin (`SEED_COMPLIANCE_ADMIN_EMAIL` / `SEED_COMPLIANCE_ADMIN_PASSWORD`) for the two-admin exceptional-access workflow, plus eight more approved doctors (all sharing the operator password) and upcoming consultation slots so the catalog, clinic directory and AI suggestions have realistic content.
+- For local development, configure the seed passwords in your local `.env` and use those accounts only against the local database.
+- For the live site, use your own private credentials for the role you need.
 
 ## Key Features
 
@@ -76,11 +73,13 @@ The seed also creates a second admin (`SEED_COMPLIANCE_ADMIN_EMAIL` / `SEED_COMP
    node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
    ```
 
-3. Seed the database (safe to re-run):
+3. Seed a local database (safe to re-run; guarded by default):
 
    ```bash
    npm run seed
    ```
+
+   The seed refuses to run when `NODE_ENV=production` or when `MONGODB_URI` is not a local loopback connection (`localhost`, `127.0.0.1`, or `[::1]`). The `SEED_ALLOW_UNSAFE_TARGET=true` override is a break-glass option only and must not be used against the live/production database. All four seed account emails (Admin, Compliance Admin, Patient and Operator) must be unique.
 
    This upserts the six departments, both admin accounts, the demo patient and operator accounts, nine approved doctors across all six departments, and upcoming consultation slots for each doctor (re-running resets the demo doctor profiles and keeps existing accounts/slots without duplicating them).
 
@@ -93,6 +92,14 @@ The seed also creates a second admin (`SEED_COMPLIANCE_ADMIN_EMAIL` / `SEED_COMP
    The API starts on `http://localhost:5000`. Check health with `curl http://localhost:5000/api/health`.
 
 5. Start the client (`../caresync-client`, `npm run dev`) on `http://localhost:3000`. The client proxies `/api/*` to `http://localhost:5000` by default.
+
+## Deployment (Render)
+
+- The live backend is the existing Render service currently targeted by the Vercel project's `API_PROXY_TARGET`. Keep using that service; do not replace it with a legacy or unrelated Render hostname.
+- Render settings: root directory = repository root, runtime = Node (`>=20`), build command `npm ci && npm run build`, start command `npm start`, health check path `/api/health`.
+- Production environment names include `NODE_ENV`, `MONGODB_URI`, `JWT_SECRET`, `CLIENT_URL`, `CLIENT_ORIGINS` and `SERVER_URL`, plus optional AI, Google, ImgBB and SSLCommerz settings listed below. Set `CLIENT_URL` and `CLIENT_ORIGINS` for the canonical frontend `https://caresync-client-mu.vercel.app`, and `SERVER_URL` to the public URL of the active Render service (used for payment callbacks).
+- Startup only connects to MongoDB and runs the existing booking-hold expiry sweep; it does not seed or migrate data. Never run `npm run seed` against the live database.
+- Apply environment changes in the Render dashboard. Do not run a Blueprint sync until `render.yaml` has been checked against the existing service (its frontend origin values are currently behind the canonical URL).
 
 ## Environment Variables
 
@@ -119,6 +126,7 @@ The seed also creates a second admin (`SEED_COMPLIANCE_ADMIN_EMAIL` / `SEED_COMP
 | `SEED_COMPLIANCE_ADMIN_EMAIL`, `SEED_COMPLIANCE_ADMIN_PASSWORD` | Seed | Second admin for exceptional clinical access approval. |
 | `SEED_PATIENT_EMAIL`, `SEED_PATIENT_PASSWORD` | Seed | Demo patient account. |
 | `SEED_OPERATOR_EMAIL`, `SEED_OPERATOR_PASSWORD` | Seed | Demo operator account (Dr. Farhana Rahman). |
+| `SEED_ALLOW_UNSAFE_TARGET` | No | Safety override for `npm run seed` (default `false`). Set to `true` only to intentionally allow seeding with `NODE_ENV=production` or a non-local MongoDB URI. |
 
 All secrets stay in `.env` (never committed). See `.env.example` for commented guidance.
 
