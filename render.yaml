@@ -9,3 +9,38 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      # Secrets and deployment-specific values are entered in the Render dashboard.
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      # Update these two values if the production Vercel domain is different.
+      - key: CLIENT_URL
+        value: https://caresync-health.vercel.app
+      - key: CLIENT_ORIGINS
+        value: https://caresync-health.vercel.app
+      # Set to the public Render service URL after the first deploy (recommended for SSLCommerz callbacks).
+      - key: SERVER_URL
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: IMGBB_API_KEY
+        sync: false
+      - key: SSLCOMMERZ_STORE_ID
+        sync: false
+      - key: SSLCOMMERZ_STORE_PASSWORD
+        sync: false
+      - key: SSLCOMMERZ_IS_SANDBOX
+        value: "true"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: AI_ENABLED
+        value: "true"
+      - key: PAYMENT_HOLD_MINUTES
+        value: "15"
+      - key: SLOT_LOCK_TTL_MS
+        value: "10000"
